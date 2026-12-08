@@ -3,7 +3,7 @@
     <section class="order-page">
       <div class="order-page__header">
         <h2>Заявка на консультацию</h2>
-        <p>Заполните форму. На следующем этапе эти данные можно будет отправлять в backend API.</p>
+        <p>Заполните форму. Черновик сохраняется автоматически.</p>
       </div>
       <form class="order-form" @submit.prevent="handleSubmit">
         <div class="form-field">
@@ -36,12 +36,27 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
+const STORAGE_KEY = 'kr5-vue-order-draft'
 const initialFormData = { name: '', email: '', phone: '', comment: '' }
-const formData = reactive({ ...initialFormData })
+
+const loadDraft = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? { ...initialFormData, ...JSON.parse(raw) } : { ...initialFormData }
+  } catch {
+    return { ...initialFormData }
+  }
+}
+
+const formData = reactive(loadDraft())
 const submitted = ref(false)
 const formMessage = ref('')
+
+watch(formData, (newVal) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(newVal))
+}, { deep: true })
 
 const errors = computed(() => {
   const result = {}
@@ -66,6 +81,7 @@ function handleSubmit() {
 function resetForm() {
   Object.assign(formData, initialFormData)
   submitted.value = false
+  localStorage.removeItem(STORAGE_KEY)
 }
 </script>
 
